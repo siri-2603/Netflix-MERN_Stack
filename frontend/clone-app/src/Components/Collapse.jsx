@@ -4,6 +4,7 @@ import { useLogoutMutation } from '../slices/userApiSlice.js';
 import { useSelector,useDispatch } from 'react-redux';
 import { logout } from '../slices/authSlice.js';
 import { useNavigate } from 'react-router-dom';
+import { apiSlice } from '../slices/apiSlice.js';
 
 const Collapse = () => {
   const [logoutApiCall, { isLoading }] = useLogoutMutation();
@@ -15,7 +16,8 @@ const Collapse = () => {
   const handleLogout = async () => {
     try {
       await logoutApiCall().unwrap();
-      dispatch(logout());             
+      dispatch(logout());
+      dispatch(apiSlice.util.resetApiState())
       navigate('/login');             
     } catch (err) {
       console.log(err);
@@ -26,7 +28,7 @@ const Collapse = () => {
     <Navbar.Collapse id="basic-navbar-nav">
       <Nav className="ms-auto align-items-center">
 
-        <NavDropdown title={userInfo.name} id="username" align="end" menuVariant="dark">
+        <NavDropdown title={userInfo?.name || 'User'} id="username" align="end" menuVariant="dark">
           
           <LinkContainer to={'/profile'}>
             <NavDropdown.Item>Profile</NavDropdown.Item>

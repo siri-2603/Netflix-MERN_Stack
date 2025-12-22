@@ -6,6 +6,5 @@ export const apiSlice = createApi({
 reducerPath:'api',
 tagTypes: ['User', 'List'],
 baseQuery,
-tagTypes: ['User', 'MyList'],
 endpoints:(builder)=>({})
 });
