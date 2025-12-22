@@ -1,0 +1,61 @@
+import { Container, Nav, Navbar, Button } from 'react-bootstrap';
+import { LinkContainer } from 'react-router-bootstrap';
+import { useSelector } from 'react-redux'; 
+import Collapse from './Collapse.jsx';
+import { IoSearch } from "react-icons/io5";
+import { MdHomeFilled } from "react-icons/md";
+import { PiListHeartFill } from "react-icons/pi";
+
+
+function Header() {
+  const { userInfo } = useSelector((state) => state.auth);
+
+  return (
+    <Navbar expand="lg" variant="dark" className="bg-black" sticky="top">
+      <Container>
+
+        <LinkContainer to={'/'}>
+          <Navbar.Brand>
+            <img 
+              src="https://upload.wikimedia.org/wikipedia/commons/7/7a/Logonetflix.png" 
+              alt="Netflix"
+              style={{ width: '100px' }} 
+            />
+          </Navbar.Brand>
+        </LinkContainer>
+
+        <Navbar.Toggle aria-controls="basic-navbar-nav" />
+
+        <Navbar.Collapse id="basic-navbar-nav">
+          
+          <Nav className="ms-auto align-items-center gap-3">
+
+            <LinkContainer to={'/'}>
+              <Nav.Link className='text-white'><MdHomeFilled/> Home</Nav.Link>
+            </LinkContainer>
+
+            <LinkContainer to={'/search'}>
+              <Nav.Link className='text-white'><IoSearch/> Search</Nav.Link>
+            </LinkContainer>
+            
+            <LinkContainer to={'/watch'}>
+              <Nav.Link className='text-white'><PiListHeartFill/> Watchlist</Nav.Link>
+            </LinkContainer>
+
+            {userInfo ? (
+              <Collapse />
+            ) : (
+              <LinkContainer to={'/login'}>
+                 <Button variant="danger" size="sm" className="px-3">Sign In</Button>
+              </LinkContainer>
+            )}
+
+          </Nav>
+        </Navbar.Collapse>
+
+      </Container>
+    </Navbar>
+  );
+}
+
+export default Header;
