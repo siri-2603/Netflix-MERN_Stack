@@ -6,7 +6,7 @@ import { logout } from '../slices/authSlice.js';
 import { useNavigate } from 'react-router-dom';
 import { apiSlice } from '../slices/apiSlice.js';
 
-const Collapse = () => {
+const Collapse = ({handleExpand}) => {
   const [logoutApiCall, { isLoading }] = useLogoutMutation();
   
   const dispatch = useDispatch();
@@ -18,6 +18,7 @@ const Collapse = () => {
       await logoutApiCall().unwrap();
       dispatch(logout());
       dispatch(apiSlice.util.resetApiState())
+      handleExpand();
       navigate('/login');             
     } catch (err) {
       console.log(err);
@@ -30,11 +31,11 @@ const Collapse = () => {
 
         <NavDropdown title={userInfo?.name || 'User'} id="username" align="end" menuVariant="dark">
           
-          <LinkContainer to={'/profile'}>
+          <LinkContainer to={'/profile'} onClick={handleExpand}>
             <NavDropdown.Item>Profile</NavDropdown.Item>
           </LinkContainer>
 
-          <LinkContainer to={'/update'}>
+          <LinkContainer to={'/update'} onClick={handleExpand}>
             <NavDropdown.Item>Update Profile</NavDropdown.Item>
           </LinkContainer>
 

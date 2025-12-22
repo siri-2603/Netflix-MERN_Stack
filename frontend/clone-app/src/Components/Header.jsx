@@ -5,13 +5,20 @@ import Collapse from './Collapse.jsx';
 import { IoSearch } from "react-icons/io5";
 import { MdHomeFilled } from "react-icons/md";
 import { PiListHeartFill } from "react-icons/pi";
+import { useState } from 'react';
 
 
 function Header() {
+
+  const [expanded,setExpanded] = useState(false);
   const { userInfo } = useSelector((state) => state.auth);
 
+  const handleExpand = () => {
+    setExpanded(false);
+  }
+
   return (
-    <Navbar expand="lg" variant="dark" className="bg-black" sticky="top">
+    <Navbar expand="lg" variant="dark" className="bg-black" sticky="top" expanded={expanded} onToggle={() => setExpanded(!expanded)}>
       <Container>
 
         <LinkContainer to={'/'}>
@@ -43,7 +50,7 @@ function Header() {
             </LinkContainer>
 
             {userInfo ? (
-              <Collapse />
+              <Collapse handleExpand={handleExpand}/>
             ) : (
               <LinkContainer to={'/login'}>
                  <Button variant="danger" size="sm" className="px-3">Sign In</Button>
