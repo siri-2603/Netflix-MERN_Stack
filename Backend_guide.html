@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Backend Guide - Netflix Clone (Complete)</title>
+    <style>
+        :root {
+            --primary: #68a063; /* Node Green */
+            --secondary: #3fa037; /* MongoDB Green */
+            --express: #333333; /* Express Black */
+            --light: #ffffff;
+            --code-bg: #1e1e1e;
+            --code-text: #d4d4d4;
+            --accent: #e50914; /* Netflix Red */
+            --auth: #f0ad4e; /* Warning/Auth Color */
+            --query: #499ddb; /* Query Blue */
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+        header {
+            background: var(--express);
+            color: var(--light);
+            padding: 40px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 40px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        h1 { margin: 0; font-size: 2.5em; }
+        h1 span { color: var(--primary); font-size: 0.6em; display: block; margin-top: 10px; font-weight: normal; }
+        
+        .toc {
+            background: #fff;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            margin-bottom: 40px;
+            border-left: 5px solid var(--primary);
+        }
+        .toc h3 { margin-top: 0; color: var(--express); }
+        .toc ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; padding: 0; list-style: none; }
+        .toc a { text-decoration: none; color: #444; font-weight: 500; }
+        .toc a:hover { color: var(--accent); }
+
+        .section {
+            background: #fff;
+            padding: 30px;
+            margin-bottom: 40px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        h2 { color: var(--express); border-bottom: 2px solid #eee; padding-bottom: 10px; margin-top: 0; }
+        h3 { color: #555; margin-top: 30px; border-left: 3px solid var(--secondary); padding-left: 10px; }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            font-weight: bold;
+            color: white;
+            margin-right: 8px;
+        }
+        .bg-node { background-color: var(--primary); }
+        .bg-mongo { background-color: var(--secondary); }
+        .bg-auth { background-color: var(--auth); }
+        .bg-express { background-color: var(--express); }
+        .bg-query { background-color: var(--query); }
+
+        pre {
+            background: var(--code-bg);
+            color: var(--code-text);
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.95em;
+            border-left: 5px solid var(--accent);
+        }
+        .comment { color: #6a9955; }
+        .string { color: #ce9178; }
+        .keyword { color: #569cd6; }
+
+        /* Tables for Query Section */
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.95em; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background-color: #f2f2f2; color: #333; }
+        tr:nth-child(even) { background-color: #fafafa; }
+        code.inline { background: #eee; padding: 2px 5px; border-radius: 3px; font-family: monospace; color: #d63384; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Ultimate Backend Guide <span>Express, MongoDB, Auth & Advanced Mongoose</span></h1>
+    </header>
+
+    <div class="toc">
+        <h3>Quick Navigation</h3>
+        <ul>
+            <li><a href="#server">1. Server Setup (Entry Point)</a></li>
+            <li><a href="#models">2. Mongoose Models & Hooks</a></li>
+            <li><a href="#controllers">3. Controllers & Logic</a></li>
+            <li><a href="#routes">4. Routes & Middleware</a></li>
+            <li><a href="#auth">5. Authorization (JWT/Cookies)</a></li>
+            <li><a href="#mongoose-advanced">6. Advanced Mongoose Guide</a></li>
+        </ul>
+    </div>
+
+    <div id="server" class="section">
+        <h2><span class="badge bg-node">SERVER</span> 1. Server Setup (server.js)</h2>
+        <p>The entry point. It handles configuration, database connection, middleware, and deployment logic.</p>
+
+        <pre><code>import express from 'express';
+import dotenv from 'dotenv';
+import cookieParser from 'cookie-parser';
+import { connectDB } from './config/db.js';
+import userRoutes from './routes/userRoutes.js';
+import path from 'path';
+
+// 1. Config
+dotenv.config(); // Loads .env file
+connectDB(); // Connect to MongoDB Atlas
+
+const app = express();
+const port = process.env.PORT || 5000;
+
+// 2. Global Middleware
+app.use(express.json()); // Allows parsing JSON bodies (req.body)
+app.use(express.urlencoded({ extended: true })); // Allows parsing URL-encoded data
+app.use(cookieParser()); // Allows reading cookies (req.cookies)
+
+// 3. Mount Routes
+app.use('/api/users', userRoutes);
+
+// 4. Production Setup (Deployment Logic)
+if (process.env.NODE_ENV === 'production') {
+    const __dirname = path.resolve();
+    // Serve static frontend files
+    app.use(express.static(path.join(__dirname, '/frontend/dist')));
+    
+    // Catch-all handler for React Router
+    app.get('*', (req, res) =>
+        res.sendFile(path.resolve(__dirname, 'frontend', 'dist', 'index.html'))
+    );
+} else {
+    app.get('/', (req, res) => res.send('Server is ready'));
+}
+
+// 5. Start Server
+app.listen(port, () => console.log(`Server started on port ${port}`));</code></pre>
+    </div>
+
+    <div id="models" class="section">
+        <h2><span class="badge bg-mongo">MODEL</span> 2. Mongoose Models (Schema)</h2>
+        <p>Defines the structure of our data. Includes Hooks (middleware) and custom Methods.</p>
+
+        <h3>A. User Schema (`userModel.js`)</h3>
+        <pre><code>import mongoose from "mongoose";
+import bcrypt from "bcryptjs";
+
+const userSchema = mongoose.Schema({
+  name: { type: String, required: true },
+  email: { type: String, required: true, unique: true }, // unique index
+  password: { type: String, required: true },
+  
+  // Extra fields for Mongoose examples
+  age: { type: Number },
+  role: { type: String, default: 'user' },
+
+  // Watchlist Array (Sub-document)
+  myList: [{
+    movieId: { type: Number }, // NO 'unique: true' here (Fixed Duplicate Bug)
+    title: String,
+    image: String,
+    _id: false // Prevents creating a sub-ID for every list item
+  }]
+}, {
+  timestamps: true // Adds createdAt, updatedAt automatically
+});
+
+// B. Middleware: Pre-Save Hook (Hash Password)
+userSchema.pre('save', async function (next) {
+  if (!this.isModified('password')) {
+    next();
+  }
+  const salt = await bcrypt.genSalt(10);
+  this.password = await bcrypt.hash(this.password, salt);
+});
+
+// C. Custom Method: Password Comparison
+userSchema.methods.matchPassword = async function (enteredPassword) {
+  return await bcrypt.compare(enteredPassword, this.password);
+};
+
+const User = mongoose.model('User', userSchema);
+export default User;</code></pre>
+    </div>
+
+    <div id="controllers" class="section">
+        <h2><span class="badge bg-express">CONTROLLER</span> 3. Controllers & Logic</h2>
+        <p>The actual logic functions. We use <code>async/await</code> and <code>express-async-handler</code> (implied) to handle errors.</p>
+
+        <h3>A. Authentication Logic</h3>
+        <pre><code>// @desc    Auth user & get token
+// @route   POST /api/users/auth
+const authUser = async (req, res) => {
+  const { email, password } = req.body;
+
+  // 1. Find User
+  const user = await User.findOne({ email });
+
+  // 2. Check Password (using our custom method)
+  if (user && (await user.matchPassword(password))) {
+    
+    // 3. Generate Token & Set Cookie
+    generateToken(res, user._id);
+
+    res.json({
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+    });
+  } else {
+    res.status(401);
+    throw new Error('Invalid email or password');
+  }
+};</code></pre>
+
+        <h3>B. Adding to Watchlist (The Fix)</h3>
+        <p>Using <code>$addToSet</code> to prevent duplicates without crashing.</p>
+        <pre><code>const addToList = async (req, res) => {
+  const { movieId, title, image } = req.body;
+  const userId = req.user._id; // From 'protect' middleware
+
+  // $addToSet: Only adds if the object doesn't exist yet
+  const user = await User.findByIdAndUpdate(userId, {
+      $addToSet: { 
+          myList: { movieId, title, image } 
+      }
+  }, { new: true }); // Returns the updated user
+
+  res.status(200).json(user.myList);
+}</code></pre>
+    </div>
+
+    <div id="routes" class="section">
+        <h2><span class="badge bg-express">ROUTER</span> 4. Routes & Middleware</h2>
+        <p>Mapping URLs to controller functions.</p>
+
+        <pre><code>import express from 'express';
+import { authUser, registerUser, logoutUser, getUserProfile } from '../controllers/userController.js';
+import { protect } from '../middleware/authMiddleware.js';
+
+const router = express.Router();
+
+// Public Routes
+router.post('/auth', authUser);
+router.post('/', registerUser);
+router.post('/logout', logoutUser);
+
+// Protected Routes (Require Token)
+// Syntax: router.route(path).method(middleware, controller)
+router.route('/profile')
+    .get(protect, getUserProfile)
+    .put(protect, updateUserProfile);
+
+export default router;</code></pre>
+    </div>
+
+    <div id="auth" class="section">
+        <h2><span class="badge bg-auth">AUTH</span> 5. Authorization (JWT & Cookies)</h2>
+        <p>How we secure the API.</p>
+
+        <h3>A. Generating the Token (`utils/generateToken.js`)</h3>
+        <pre><code>import jwt from 'jsonwebtoken';
+
+const generateToken = (res, userId) => {
+  const token = jwt.sign({ userId }, process.env.JWT_SECRET, {
+    expiresIn: '30d',
+  });
+
+  // Save as HTTP-Only Cookie (Secure)
+  res.cookie('jwt', token, {
+    httpOnly: true, // Prevents client-side JS access (XSS protection)
+    secure: process.env.NODE_ENV !== 'development', // HTTPS only in prod
+    sameSite: 'strict', // CSRF protection
+    maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
+  });
+};</code></pre>
+
+        <h3>B. Protect Middleware (`authMiddleware.js`)</h3>
+        <p>This runs before protected routes to verify the user.</p>
+        <pre><code>const protect = async (req, res, next) => {
+  let token;
+
+  // 1. Read token from cookie
+  token = req.cookies.jwt;
+
+  if (token) {
+    try {
+      // 2. Verify token
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+      // 3. Fetch user and attach to request object
+      // .select('-password') removes password from result
+      req.user = await User.findById(decoded.userId).select('-password');
+
+      next(); // Proceed to controller
+    } catch (error) {
+      res.status(401);
+      throw new Error('Not authorized, token failed');
+    }
+  } else {
+    res.status(401);
+    throw new Error('Not authorized, no token');
+  }
+};</code></pre>
+    </div>
+
+    <div id="mongoose-advanced" class="section">
+        <h2><span class="badge bg-query">MONGOOSE</span> 6. Advanced Mongoose Guide</h2>
+        <p>This section covers comparison operators, logical queries, and advanced CRUD methods essential for complex applications.</p>
+
+        <h3>A. Comparison Operators (Filtering)</h3>
+        <p>Used to find data based on value ranges (e.g., Age, Price, Date).</p>
+        
+        <table>
+            <thead>
+                <tr>
+                    <th>Operator</th>
+                    <th>Meaning</th>
+                    <th>Example Usage</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>$eq</code></td>
+                    <td>Equal to</td>
+                    <td><code>User.find({ age: { $eq: 18 } })</code> (Same as <code>{ age: 18 }</code>)</td>
+                </tr>
+                <tr>
+                    <td><code>$ne</code></td>
+                    <td>Not Equal to</td>
+                    <td><code>User.find({ role: { $ne: 'admin' } })</code></td>
+                </tr>
+                <tr>
+                    <td><code>$gt</code></td>
+                    <td>Greater Than</td>
+                    <td><code>User.find({ age: { $gt: 18 } })</code></td>
+                </tr>
+                <tr>
+                    <td><code>$gte</code></td>
+                    <td>Greater Than or Equal</td>
+                    <td><code>User.find({ age: { $gte: 18 } })</code></td>
+                </tr>
+                <tr>
+                    <td><code>$lt</code></td>
+                    <td>Less Than</td>
+                    <td><code>User.find({ age: { $lt: 10 } })</code> (Your Request)</td>
+                </tr>
+                <tr>
+                    <td><code>$lte</code></td>
+                    <td>Less Than or Equal</td>
+                    <td><code>User.find({ price: { $lte: 100 } })</code></td>
+                </tr>
+                <tr>
+                    <td><code>$in</code></td>
+                    <td>In Array (Matches any)</td>
+                    <td><code>User.find({ role: { $in: ['admin', 'editor'] } })</code></td>
+                </tr>
+                <tr>
+                    <td><code>$nin</code></td>
+                    <td>Not In Array</td>
+                    <td><code>User.find({ status: { $nin: ['banned', 'inactive'] } })</code></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>B. Logical Operators (Combinations)</h3>
+        <p>Used to combine multiple conditions.</p>
+        <pre><code>// 1. $or: Match users who are either under 18 OR over 65
+const users = await User.find({
+  $or: [
+    { age: { $lt: 18 } },
+    { age: { $gt: 65 } }
+  ]
+});
+
+// 2. $and: Match users who are active AND represent the 'admin' role
+// (Note: Implicit 'AND' is default in Mongoose objects, but $and is explicit)
+const admins = await User.find({
+  $and: [
+    { isActive: true },
+    { role: 'admin' }
+  ]
+});</code></pre>
+
+        <h3>C. Advanced Update Operators</h3>
+        <p>Beyond simple saving, these modify data atomically.</p>
+        <table>
+            <thead>
+                <tr>
+                    <th>Operator</th>
+                    <th>Action</th>
+                    <th>Example</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>$set</code></td>
+                    <td>Updates specific fields</td>
+                    <td><code>{ $set: { name: "New Name" } }</code></td>
+                </tr>
+                <tr>
+                    <td><code>$unset</code></td>
+                    <td>Deletes a field completely</td>
+                    <td><code>{ $unset: { age: "" } }</code> (Removes 'age' key)</td>
+                </tr>
+                <tr>
+                    <td><code>$inc</code></td>
+                    <td>Increments a number</td>
+                    <td><code>{ $inc: { loginCount: 1 } }</code> (Adds 1 to count)</td>
+                </tr>
+                <tr>
+                    <td><code>$push</code></td>
+                    <td>Adds item to array</td>
+                    <td><code>{ $push: { comments: "Great post!" } }</code></td>
+                </tr>
+                <tr>
+                    <td><code>$addToSet</code></td>
+                    <td>Adds item ONLY if unique</td>
+                    <td><code>{ $addToSet: { tags: "react" } }</code></td>
+                </tr>
+                <tr>
+                    <td><code>$pull</code></td>
+                    <td>Removes item from array</td>
+                    <td><code>{ $pull: { tags: "vue" } }</code></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>D. Query Helpers (Sorting, Selecting, Pagination)</h3>
+        <p>These methods are chained onto the end of a <code>find()</code>.</p>
+        <pre><code>// Scenario: Get top 10 most expensive products, showing only name and price
+const products = await Product.find({})
+    .sort({ price: -1 })       // -1 = Descending (High to Low), 1 = Ascending
+    .select('name price')      // Return ONLY these fields
+    .limit(10)                 // Give me only 10 results
+    .skip(0);                  // Skip the first 0 results (for pagination)</code></pre>
+
+        <h3>E. Essential CRUD Methods List</h3>
+        <p>A list of the most common Mongoose methods you will use.</p>
+        <ul>
+            <li><code>Model.create(data)</code> - Creates a new document.</li>
+            <li><code>Model.insertMany([data1, data2])</code> - Creates multiple documents at once.</li>
+            <li><code>Model.find(criteria)</code> - Returns an array of matches.</li>
+            <li><code>Model.findOne(criteria)</code> - Returns the first match object.</li>
+            <li><code>Model.findById(id)</code> - Fast lookup by primary key.</li>
+            <li><code>Model.findByIdAndUpdate(id, update, options)</code> - Update by ID. <em>(Remember: <code>{new: true}</code> to return updated doc)</em>.</li>
+            <li><code>Model.updateOne(criteria, update)</code> - Update first match.</li>
+            <li><code>Model.updateMany(criteria, update)</code> - Update all matches.</li>
+            <li><code>Model.findByIdAndDelete(id)</code> - Delete by ID.</li>
+            <li><code>Model.deleteMany(criteria)</code> - Delete all matches (e.g., wipe collection).</li>
+            <li><code>Model.countDocuments(criteria)</code> - Returns number of matches (integer).</li>
+        </ul>
+
+    </div>
+
+</body>
+</html>

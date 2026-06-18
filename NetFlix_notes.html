@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MERN Netflix Clone - Complete Project Documentation</title>
+    <style>
+        :root {
+            --primary: #e50914; /* Netflix Red */
+            --dark: #141414;
+            --light: #f5f5f5;
+            --code-bg: #2d2d2d;
+            --code-text: #ccc;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #fff;
+        }
+        h1, h2, h3 {
+            color: var(--dark);
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+        h1 { color: var(--primary); border-bottom: none; font-size: 2.5em; text-align: center; }
+        .toc {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            border: 1px solid #ddd;
+        }
+        .toc ul { list-style: none; padding-left: 0; }
+        .toc a { text-decoration: none; color: #007bff; font-weight: 500; }
+        .toc a:hover { text-decoration: underline; }
+        
+        .section { margin-bottom: 50px; }
+        
+        /* Code Blocks */
+        pre {
+            background: var(--code-bg);
+            color: var(--code-text);
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-size: 0.9em;
+            border-left: 5px solid var(--primary);
+        }
+        code { font-family: 'Consolas', 'Monaco', monospace; }
+        .inline-code {
+            background: #eee;
+            padding: 2px 5px;
+            border-radius: 3px;
+            font-family: monospace;
+            color: #d63384;
+        }
+
+        /* Alerts/Notes */
+        .alert {
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        .alert-danger { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .alert-success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-warning { background-color: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+
+        /* Tables */
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background-color: #f2f2f2; }
+
+        .tag {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            background: #eee;
+            margin-right: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>MERN Stack Netflix Clone <br><span style="font-size:0.5em; color:#666;">Full Project Documentation & Syntax Guide</span></h1>
+
+    <div class="toc">
+        <h3>Table of Contents</h3>
+        <ul>
+            <li><a href="#architecture">1. Project Architecture</a></li>
+            <li><a href="#backend">2. Backend & Database (Duplicate Key Fix)</a></li>
+            <li><a href="#redux-store">3. Redux Store Configuration</a></li>
+            <li><a href="#redux-syntax">4. Redux & RTK Query Syntax (Detailed)</a></li>
+            <li><a href="#caching">5. Solving "Ghost Data" (Cache Management)</a></li>
+            <li><a href="#ux-ui">6. UI/UX: Navbar & Responsive Logic</a></li>
+            <li><a href="#deployment">7. Deployment Checklist (Render)</a></li>
+        </ul>
+    </div>
+
+    <div id="architecture" class="section">
+        <h2>1. Project Architecture</h2>
+        <p>This is a full-stack Single Page Application (SPA) attempting to replicate Netflix core features.</p>
+        
+        <h3>Tech Stack</h3>
+        <div>
+            <span class="tag">MongoDB</span>
+            <span class="tag">Express.js</span>
+            <span class="tag">React (Vite)</span>
+            <span class="tag">Node.js</span>
+            <span class="tag">Redux Toolkit Query</span>
+            <span class="tag">Bootstrap</span>
+        </div>
+    </div>
+
+    <div id="backend" class="section">
+        <h2>2. Backend & Database</h2>
+        <h3>The "Duplicate Key" Error (E11000) Fix</h3>
+        <p><strong>Problem:</strong> <code>unique: true</code> on `movieId` prevented different users from adding the same movie.</p>
+        <p><strong>Fix:</strong> Removed unique constraint from Schema and deleted the index in MongoDB Atlas.</p>
+        <pre><code>// models/userModel.js (Corrected)
+myList: [{
+    movieId: { type: Number }, // Removed unique: true
+    title: String,
+    _id: false 
+}]</code></pre>
+    </div>
+
+    <div id="redux-store" class="section">
+        <h2>3. Redux Store Configuration</h2>
+        <p>We combine a standard reducer (Auth) with the API reducer (RTK Query).</p>
+        <pre><code>// redux/store.js
+import { configureStore } from "@reduxjs/toolkit";
+import authReducer from "./authSlice";
+import { apiSlice } from "./apiSlice";
+
+const store = configureStore({
+    reducer: {
+        auth: authReducer,           // 1. Standard State (User Info)
+        [apiSlice.reducerPath]: apiSlice.reducer, // 2. API Cache State
+    },
+    middleware: (getDefaultMiddleware) =>
+        getDefaultMiddleware().concat(apiSlice.middleware),
+});
+
+export default store;</code></pre>
+    </div>
+
+    <div id="redux-syntax" class="section">
+        <h2>4. Redux & RTK Query Syntax</h2>
+        <p>We used the <strong>Code Splitting</strong> pattern (injectEndpoints) to keep our API logic organized.</p>
+
+        <h3>A. The Parent Slice (`apiSlice.js`)</h3>
+        <p>This initializes the base URL and defines tag types for caching.</p>
+        <pre><code>import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+
+const baseQuery = fetchBaseQuery({ baseUrl: '' }); // Relative path for Prod
+
+export const apiSlice = createApi({
+    reducerPath: 'api',
+    baseQuery,
+    tagTypes: ['User', 'List'], // Tags used for invalidation
+    endpoints: (builder) => ({}) // Empty endpoints (injected later)
+});</code></pre>
+
+        <h3>B. Child API Slice (`userApiSlice.js`)</h3>
+        <p>We use <code>injectEndpoints</code> to add specific routes to the parent slice.</p>
+        <pre><code>import { apiSlice } from "./apiSlice";
+const USER_URL = '/api/user';
+
+export const userApiSlice = apiSlice.injectEndpoints({
+  endpoints: (builder) => ({
+    
+    // MUTATION: For sending data (POST/PUT/DELETE)
+    login: builder.mutation({
+      query: (data) => ({
+        url: `${USER_URL}/auth`,
+        method: 'POST',
+        body: data
+      })
+    }),
+
+    // QUERY: For fetching data (GET)
+    getProfile: builder.query({
+      query: () => ({
+        url: `${USER_URL}/profile`,
+        method: 'GET'
+      }),
+      providesTags: ['User'] // Tells cache "This data is a User"
+    })
+    
+  })
+});
+
+// Auto-generated hooks
+export const { useLoginMutation, useGetProfileQuery } = userApiSlice;</code></pre>
+
+        <h3>C. Standard Slice (`authSlice.js`)</h3>
+        <p>Used for synchronous state (like checking if user is logged in).</p>
+        <pre><code>import { createSlice } from '@reduxjs/toolkit';
+
+const authSlice = createSlice({
+  name: 'auth',
+  initialState: { userInfo: localStorage.getItem('userInfo') ? ... : null },
+  reducers: {
+    setCredentials: (state, action) => {
+      state.userInfo = action.payload;
+      localStorage.setItem('userInfo', JSON.stringify(action.payload));
+    },
+    logout: (state) => {
+      state.userInfo = null;
+      localStorage.removeItem('userInfo');
+    }
+  }
+});
+
+export const { setCredentials, logout } = authSlice.actions;
+export default authSlice.reducer;</code></pre>
+
+        <h3>D. Using Hooks in Components</h3>
+        <pre><code>// Inside a Component
+import { useLoginMutation } from '../redux/userApiSlice';
+import { useDispatch } from 'react-redux';
+import { setCredentials } from '../redux/authSlice';
+
+const Login = () => {
+    // 1. Mutation Hook (returns function + status)
+    const [loginApi, { isLoading }] = useLoginMutation(); 
+    const dispatch = useDispatch();
+
+    const submitHandler = async (e) => {
+        // 2. Unwrap the promise to get raw data/error
+        const res = await loginApi(formData).unwrap(); 
+        
+        // 3. Dispatch to standard state
+        dispatch(setCredentials(res));
+    }
+}</code></pre>
+    </div>
+
+    <div id="caching" class="section">
+        <h2>5. Solving "Ghost Data" (Cache Management)</h2>
+        <p><strong>Problem:</strong> Data from the previous user persisted after logout.</p>
+        <p><strong>Fix:</strong> Using `resetApiState()` during logout.</p>
+        <pre><code>// Header.jsx
+const logoutHandler = async () => {
+    await logoutApiCall().unwrap();
+    
+    // 1. Clear Redux State
+    dispatch(logout()); 
+    
+    // 2. WIPE RTK QUERY CACHE (The Magic Fix)
+    dispatch(apiSlice.util.resetApiState()); 
+}</code></pre>
+    </div>
+
+    <div id="ux-ui" class="section">
+        <h2>6. UI/UX: Navbar Logic</h2>
+        <p>Moved state to parent `Header.jsx` to allow auto-closing on link clicks.</p>
+        <pre><code>// Header.jsx
+const [expanded, setExpanded] = useState(false);
+const handleExpand = () => setExpanded(false);
+
+&lt;Navbar expanded={expanded} onToggle={() => setExpanded(!expanded)}&gt;
+    &lt;Collapse handleExpand={handleExpand} /&gt;
+&lt;/Navbar&gt;</code></pre>
+    </div>
+
+    <div id="deployment" class="section">
+        <h2>7. Deployment Checklist</h2>
+        <ul>
+            <li><strong>Base URL:</strong> Set to `""` (Empty string) in `apiSlice.js`.</li>
+            <li><strong>Build Command:</strong> `npm install && npm run build`</li>
+            <li><strong>Environment:</strong> Set `NODE_ENV=production` in Render.</li>
+        </ul>
+    </div>
+
+    <div style="text-align: center; margin-top: 50px; color: #888;">
+        <p><em>Documentation generated for MERN Netflix Clone Project.</em></p>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate React Guide - Netflix Clone (Complete)</title>
+    <style>
+        :root {
+            --primary: #61dafb; /* React Blue */
+            --secondary: #764abc; /* Redux Purple */
+            --bootstrap: #7952b3; /* Bootstrap Purple */
+            --dark: #20232a;
+            --light: #ffffff;
+            --code-bg: #282c34;
+            --code-text: #abb2bf;
+            --accent: #e50914; /* Netflix Red */
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+        header {
+            background: var(--dark);
+            color: var(--primary);
+            padding: 40px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 40px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        h1 { margin: 0; font-size: 2.5em; }
+        h1 span { color: var(--light); font-size: 0.6em; display: block; margin-top: 10px; font-weight: normal; }
+        
+        .toc {
+            background: #fff;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            margin-bottom: 40px;
+            border-left: 5px solid var(--secondary);
+        }
+        .toc h3 { margin-top: 0; color: var(--secondary); }
+        .toc ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; padding: 0; list-style: none; }
+        .toc a { text-decoration: none; color: #444; font-weight: 500; }
+        .toc a:hover { color: var(--accent); }
+
+        .section {
+            background: #fff;
+            padding: 30px;
+            margin-bottom: 40px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        h2 { color: var(--dark); border-bottom: 2px solid #eee; padding-bottom: 10px; margin-top: 0; }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            font-weight: bold;
+            color: white;
+            margin-right: 8px;
+        }
+        .bg-bs { background-color: var(--bootstrap); }
+        .bg-redux { background-color: var(--secondary); }
+        .bg-router { background-color: #ca4245; }
+        .bg-sync { background-color: #ffc107; color: #000; }
+
+        pre {
+            background: var(--code-bg);
+            color: var(--code-text);
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.95em;
+            border-left: 5px solid var(--accent);
+        }
+        
+        .explain {
+            background: #eef9fd;
+            border-left: 4px solid var(--primary);
+            padding: 15px;
+            margin: 15px 0;
+            color: #0c5460;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Ultimate React Guide <span>Netflix Clone Edition (Hooks, Redux, Sync Actions & Router)</span></h1>
+    </header>
+
+    <div class="toc">
+        <h3>Quick Navigation</h3>
+        <ul>
+            <li><a href="#bootstrap">1. React Bootstrap (UI)</a></li>
+            <li><a href="#router">2. React Router (Routing)</a></li>
+            <li><a href="#redux-store">3. Redux Store Setup</a></li>
+            <li><a href="#sync-redux">4. Sync Redux (Slices/Auth)</a></li>
+            <li><a href="#rtk-query">5. RTK Query (Async API)</a></li>
+            <li><a href="#hooks">6. Core Hooks Syntax</a></li>
+        </ul>
+    </div>
+
+    <div id="bootstrap" class="section">
+        <h2><span class="badge bg-bs">UI</span> 1. React Bootstrap</h2>
+        <p>Using pre-styled components instead of raw HTML/CSS.</p>
+        <pre><code>import { Container, Row, Col, Button } from 'react-bootstrap';
+import { LinkContainer } from 'react-router-bootstrap';
+
+const Hero = () => (
+  &lt;Container&gt;
+    &lt;Row&gt;
+      &lt;Col md={6}&gt;
+         &lt;h1&gt;Unlimited Movies&lt;/h1&gt;
+         &lt;LinkContainer to="/login"&gt;
+           &lt;Button variant="danger"&gt;Sign In&lt;/Button&gt;
+         &lt;/LinkContainer&gt;
+      &lt;/Col&gt;
+    &lt;/Row&gt;
+  &lt;/Container&gt;
+);</code></pre>
+    </div>
+
+    <div id="router" class="section">
+        <h2><span class="badge bg-router">ROUTER</span> 2. React Router (createRoutesFromElements)</h2>
+        <p>The modern, declarative way to define routes using JSX.</p>
+        <pre><code>// main.jsx
+import { createBrowserRouter, createRoutesFromElements, Route, RouterProvider } from 'react-router-dom';
+
+const router = createBrowserRouter(
+  createRoutesFromElements(
+    &lt;Route path="/" element={&lt;App /&gt;}&gt;
+      &lt;Route index={true} path="/" element={&lt;HomeScreen /&gt;} /&gt;
+      &lt;Route path="/login" element={&lt;LoginScreen /&gt;} /&gt;
+      
+      {/* Protected Routes */}
+      &lt;Route path="" element={&lt;PrivateRoute /&gt;}&gt;
+         &lt;Route path="/profile" element={&lt;ProfileScreen /&gt;} /&gt;
+      &lt;/Route&gt;
+    &lt;/Route&gt;
+  )
+);
+
+ReactDOM.createRoot(root).render(&lt;RouterProvider router={router} /&gt;);</code></pre>
+    </div>
+
+    <div id="redux-store" class="section">
+        <h2><span class="badge bg-redux">STORE</span> 3. Redux Store Configuration</h2>
+        <p>This merges the <strong>Sync Logic</strong> (Auth) and <strong>Async Logic</strong> (API) into one global store.</p>
+        <pre><code>import { configureStore } from "@reduxjs/toolkit";
+import authReducer from "./authSlice"; // Sync
+import { apiSlice } from "./apiSlice"; // Async
+
+const store = configureStore({
+    reducer: {
+        auth: authReducer, 
+        [apiSlice.reducerPath]: apiSlice.reducer, 
+    },
+    middleware: (getDefaultMiddleware) =>
+        getDefaultMiddleware().concat(apiSlice.middleware),
+});</code></pre>
+    </div>
+
+    <div id="sync-redux" class="section">
+        <h2><span class="badge bg-sync">SYNC</span> 4. Redux Slices (Synchronous State)</h2>
+        <p>This is standard Redux. We use it to manually store data that needs to persist across the app instantly, like User Info after login.</p>
+
+        <h3>A. The Slice (`authSlice.js`)</h3>
+        <p>We use <code>createSlice</code> to define reducers (functions that change state).</p>
+        <pre><code>import { createSlice } from '@reduxjs/toolkit';
+
+const initialState = {
+  // Check LocalStorage on load so user stays logged in
+  userInfo: localStorage.getItem('userInfo') 
+    ? JSON.parse(localStorage.getItem('userInfo')) 
+    : null,
+};
+
+const authSlice = createSlice({
+  name: 'auth',
+  initialState,
+  reducers: {
+    // ACTION 1: Set user data on login
+    setCredentials: (state, action) => {
+      state.userInfo = action.payload;
+      localStorage.setItem('userInfo', JSON.stringify(action.payload));
+    },
+    // ACTION 2: Clear user data on logout
+    logout: (state) => {
+      state.userInfo = null;
+      localStorage.removeItem('userInfo');
+    },
+  },
+});
+
+// Export the "Actions" so components can use them
+export const { setCredentials, logout } = authSlice.actions;
+export default authSlice.reducer;</code></pre>
+
+        <h3>B. How Components Use It</h3>
+        <div class="explain">
+            <strong>useSelector:</strong> Reads the state.<br>
+            <strong>useDispatch:</strong> Fires the action to change state.
+        </div>
+        <pre><code>import { useSelector, useDispatch } from 'react-redux';
+import { logout } from '../slices/authSlice';
+
+const Header = () => {
+  const dispatch = useDispatch();
+  
+  // READING STATE (Sync)
+  const { userInfo } = useSelector((state) => state.auth);
+
+  const handleLogout = () => {
+     // WRITING STATE (Sync)
+     dispatch(logout()); 
+  }
+
+  return &lt;div&gt;Hello, {userInfo?.name}&lt;/div&gt;;
+}</code></pre>
+    </div>
+
+    <div id="rtk-query" class="section">
+        <h2><span class="badge bg-redux">ASYNC</span> 5. RTK Query (Data Fetching)</h2>
+        <p>This replaces <code>axios.get()</code>. It handles loading, caching, and errors automatically.</p>
+
+        <h3>A. Parent Slice (`apiSlice.js`)</h3>
+        <pre><code>import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+
+// baseUrl is empty string because we use a Proxy in dev or relative path in prod
+const baseQuery = fetchBaseQuery({ baseUrl: '' });
+
+export const apiSlice = createApi({
+    reducerPath: 'api',
+    baseQuery,
+    tagTypes: ['User', 'Movie'], // Cache tags
+    endpoints: (builder) => ({})
+});</code></pre>
+
+        <h3>B. Injecting Logic (`usersApiSlice.js`)</h3>
+        <pre><code>import { apiSlice } from "./apiSlice";
+
+export const usersApiSlice = apiSlice.injectEndpoints({
+  endpoints: (builder) => ({
+    
+    // MUTATION (POST/PUT/DELETE)
+    login: builder.mutation({
+      query: (data) => ({
+        url: '/api/users/auth',
+        method: 'POST',
+        body: data,
+      }),
+    }),
+
+    // QUERY (GET)
+    getProfile: builder.query({
+      query: () => ({
+        url: '/api/users/profile',
+      }),
+    }),
+
+  }),
+});
+
+// Hooks are auto-generated!
+export const { useLoginMutation, useGetProfileQuery } = usersApiSlice;</code></pre>
+    </div>
+
+    <div id="hooks" class="section">
+        <h2><span class="badge bg-bs">HOOKS</span> 6. Core Hooks Cheatsheet</h2>
+        
+        <h3>useState</h3>
+        <pre><code>const [count, setCount] = useState(0);</code></pre>
+
+        <h3>useEffect</h3>
+        <pre><code>useEffect(() => {
+  console.log("Runs once on mount");
+}, []);</code></pre>
+
+        <h3>useNavigate</h3>
+        <pre><code>const navigate = useNavigate();
+navigate('/login');</code></pre>
+
+        <h3>useDispatch (Sync Redux)</h3>
+        <pre><code>const dispatch = useDispatch();
+dispatch(setCredentials(user));</code></pre>
+
+        <h3>RTK Query Hook (Async Redux)</h3>
+        <pre><code>const { data, isLoading, error } = useGetProfileQuery();
+const [login, { isLoading }] = useLoginMutation();</code></pre>
+    </div>
+
+</body>
+</html>
