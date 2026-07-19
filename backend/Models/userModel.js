@@ -14,7 +14,8 @@ const userSchema = mongoose.Schema({
       _id: false
     }
   ]
-},{
+},
+{
   timestamps: true
 });
 
